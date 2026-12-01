@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Maju Bersama (ERP-MB) — Prototipe Sistem Terintegrasi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigasi -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">MB</div>
+        <div class="brand-text">
+          <span class="brand-name">ERP-MB</span>
+          <span class="brand-sub">PT Maju Bersama</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">Modul Sistem</div>
+      <nav class="nav-menu" id="nav-menu" aria-label="Menu Utama"></nav>
+
+      <div class="sidebar-footer">
+        <div class="db-badge">
+          <span class="dot-live"></span>
+          <span>Basis Data Terpusat (Demo)</span>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-guide">Panduan Skenario</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-reset">Reset Data</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Utama -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn-icon mobile-menu-btn" id="btn-mobile-menu" aria-label="Buka menu">☰</button>
+          <div>
+            <h1 class="page-title" id="page-title">Dasbor Manajemen</h1>
+            <p class="page-subtitle" id="page-subtitle">Ringkasan KPI, analisis BEP, dan aktivitas terintegrasi</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="role-switcher">
+            <label for="role-select" class="role-label">Peran Aktif:</label>
+            <select id="role-select" class="role-select"></select>
+          </div>
+          <span class="access-pill" id="access-pill">Lihat Saja (L)</span>
+        </div>
+      </header>
+
+      <!-- Notifikasi / Toast -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- Konten Dinamis Halaman -->
+      <main class="main-content" id="main-content"></main>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Skenario -->
+  <div class="modal-backdrop hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guide-title">Panduan Skenario Demonstrasi &amp; Pengujian</h2>
+        <button type="button" class="btn-icon" id="btn-close-guide" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Gunakan tombol <strong>Reset Data</strong> di bilah kiri sebelum memulai skenario baru agar stok awal kembali ke kondisi laporan (Setrika listrik: 300, Blender: 150, Motor listrik: 200, Plastik ABS: 900, Elemen pemanas: 400).</p>
+        <div class="scenario-box">
+          <h3>Skenario A: Stok Kurang Sebagian (Setrika listrik 350 unit)</h3>
+          <ol>
+            <li>Pilih peran <strong>Staf Pemasaran</strong> di pojok kanan atas, buka menu <strong>Penjualan</strong>.</li>
+            <li>Pilih produk <strong>Setrika listrik</strong> dengan jumlah <strong>350</strong>, lalu tekan <strong>Buat Pesanan</strong>.</li>
+            <li>Stok barang jadi hanya 300 unit, sehingga MRP otomatis membuat perintah produksi untuk <strong>50 unit</strong>. Bahan baku cukup, jadi tidak ada PO.</li>
+            <li>Ubah peran ke <strong>Staf Produksi</strong>, buka menu <strong>Produksi</strong>, lalu tekan <strong>Selesaikan</strong>.</li>
+            <li>Pesanan otomatis berubah menjadi <strong>Terkirim</strong>, faktur &amp; piutang terbit, dan jurnal otomatis tercatat di <strong>Keuangan</strong>.</li>
+          </ol>
+        </div>
+        <div class="scenario-box">
+          <h3>Skenario B: Bahan Baku Kurang (Blender 400 unit)</h3>
+          <ol>
+            <li>Klik <strong>Reset Data</strong> terlebih dahulu.</li>
+            <li>Pilih peran <strong>Staf Pemasaran</strong>, buka <strong>Penjualan</strong>, buat pesanan <strong>Blender</strong> sejumlah <strong>400</strong> unit.</li>
+            <li>Stok barang jadi 150 unit (kurang 250 unit). Kebutuhan 250 motor listrik melebihi stok 200 unit, sehingga sistem otomatis membuat <strong>PO Motor listrik 50 unit (Rp2.000.000)</strong>.</li>
+            <li>Buka <strong>Produksi</strong> sebagai <strong>Staf Produksi</strong>: tombol <strong>Selesaikan</strong> nonaktif (status <em>Menunggu bahan</em>).</li>
+            <li>Pilih peran <strong>Staf Gudang</strong>, buka <strong>Pembelian</strong> (atau Gudang), lalu tekan <strong>Terima barang</strong> pada PO Motor listrik.</li>
+            <li>Kembali ke <strong>Staf Produksi</strong>, buka <strong>Produksi</strong>, dan tekan <strong>Selesaikan</strong>.</li>
+            <li>Pilih peran <strong>Staf Keuangan</strong>, buka <strong>Keuangan</strong>: lihat 3 jurnal otomatis — Penerimaan Bahan (<strong>Rp2.000.000</strong>), Produksi (<strong>Rp18.750.000</strong>), dan Penjualan (<strong>Rp48.000.000</strong>).</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btn-ok-guide">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
