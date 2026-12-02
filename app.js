@@ -261,7 +261,7 @@ function createSalesOrder(customerId, productId, rawQty) {
           qty: poQty,
           unitPrice: mat.price,
           total: poTotal,
-          status: 'Menunggu penerimaan',
+          status: 'Menunggu verifikasi',
           sourceRef: orderId
         };
         state.purchaseOrders.unshift(po);
@@ -294,9 +294,18 @@ function createSalesOrder(customerId, productId, rawQty) {
   return { ok: true };
 }
 
+function verifyPurchaseOrder(poId) {
+  const po = state.purchaseOrders.find(p => p.id === poId);
+  if (!po || po.status !== 'Menunggu verifikasi') return;
+
+  po.status = 'Menunggu penerimaan';
+  addAudit(`Memverifikasi ${po.id} (${po.materialName} ${po.qty} unit)`);
+  showToast(`${po.id} diverifikasi! Barang siap diterima oleh Staf Gudang.`, 'success');
+}
+
 function receivePurchaseOrder(poId) {
   const po = state.purchaseOrders.find(p => p.id === poId);
-  if (!po || po.status === 'Diterima') return;
+  if (!po || po.status !== 'Menunggu penerimaan') return;
 
   const mat = getMaterial(po.materialId);
   mat.stock += po.qty;
@@ -703,11 +712,15 @@ function renderGudang() {
 }
 
 function renderPembelian() {
+  const verifyAllowed = canManage('pembelian');
   const receiveAllowed = canReceivePO();
+  const showActionCol = verifyAllowed || receiveAllowed;
   return `
-    ${!receiveAllowed && !canManage('pembelian') ? `
-      <div class="info-banner">Mode Lihat Saja (L): Penerimaan barang pada PO dilakukan oleh <strong>Staf Gudang</strong>.</div>
-    ` : ''}
+    ${verifyAllowed ? `
+      <div class="info-banner">Staf Pembelian hanya dapat memverifikasi PO yang dibuat otomatis oleh MRP sebelum barang diterima oleh <strong>Staf Gudang</strong>.</div>
+    ` : (!receiveAllowed ? `
+      <div class="info-banner">Mode Lihat Saja (L): Verifikasi PO dilakukan oleh <strong>Staf Pembelian</strong>, dan penerimaan barang dilakukan oleh <strong>Staf Gudang</strong>.</div>
+    ` : '')}
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">Daftar Purchase Order (PO) Bahan Baku</h2>
@@ -725,11 +738,29 @@ function renderPembelian() {
                 <th class="text-right">Jumlah</th>
                 <th class="text-right">Total Nilai</th>
                 <th>Status</th>
-                ${receiveAllowed ? '<th>Aksi</th>' : ''}
+                ${showActionCol ? '<th>Aksi</th>' : ''}
               </tr>
             </thead>
             <tbody>
-              ${state.purchaseOrders.map(po => `
+              ${state.purchaseOrders.map(po => {
+                const statusBadge = po.status === 'Diterima'
+                  ? 'badge-success'
+                  : (po.status === 'Menunggu penerimaan' ? 'badge-info' : 'badge-warning');
+                let actionCell = '';
+                if (verifyAllowed) {
+                  actionCell = po.status === 'Menunggu verifikasi'
+                    ? `<button type="button" class="btn btn-primary btn-sm btn-verify-po" data-po="${po.id}">Verifikasi PO</button>`
+                    : '<span class="muted">Sudah diverifikasi</span>';
+                } else if (receiveAllowed) {
+                  if (po.status === 'Menunggu penerimaan') {
+                    actionCell = `<button type="button" class="btn btn-success btn-sm btn-receive-po" data-po="${po.id}">Terima barang</button>`;
+                  } else if (po.status === 'Menunggu verifikasi') {
+                    actionCell = `<button type="button" class="btn btn-success btn-sm" disabled title="Harus diverifikasi Staf Pembelian terlebih dahulu">Terima barang</button>`;
+                  } else {
+                    actionCell = '<span class="muted">Sudah diterima</span>';
+                  }
+                }
+                return `
                 <tr>
                   <td><strong>${po.id}</strong></td>
                   <td>${po.sourceRef}</td>
@@ -737,16 +768,11 @@ function renderPembelian() {
                   <td>${po.materialName}</td>
                   <td class="text-right">${po.qty.toLocaleString('id-ID')}</td>
                   <td class="text-right">${rp(po.total)}</td>
-                  <td><span class="badge ${po.status === 'Diterima' ? 'badge-success' : 'badge-warning'}">${po.status}</span></td>
-                  ${receiveAllowed ? `
-                    <td>
-                      ${po.status === 'Menunggu penerimaan'
-                        ? `<button type="button" class="btn btn-success btn-sm btn-receive-po" data-po="${po.id}">Terima barang</button>`
-                        : '<span class="muted">Sudah diterima</span>'}
-                    </td>
-                  ` : ''}
+                  <td><span class="badge ${statusBadge}">${po.status}</span></td>
+                  ${showActionCol ? `<td>${actionCell}</td>` : ''}
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         `}
@@ -1038,6 +1064,13 @@ function bindContentEvents() {
       renderApp();
     });
   }
+
+  document.querySelectorAll('.btn-verify-po').forEach(btn => {
+    btn.addEventListener('click', () => {
+      verifyPurchaseOrder(btn.dataset.po);
+      renderApp();
+    });
+  });
 
   document.querySelectorAll('.btn-receive-po').forEach(btn => {
     btn.addEventListener('click', () => {
